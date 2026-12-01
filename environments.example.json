@@ -1,0 +1,58 @@
+{
+  "_readme": [
+    "Copy this file to environments.json and fill in the values in <angle brackets>. environments.json is ignored by git.",
+    "The server reads environments.json on every request, so you only need to reload the page after editing it.",
+    "liveness: one entry per Liveness V3 environment. Only id, name and engineUrl are required.",
+    "  api: add Liveness API credentials so the app can create a new session for each check. Without them, enter a session ID in the app.",
+    "  api.engineApiName: what the Engine API calls this Liveness environment (the 'api' field of upload_liveness). Needed to get results from the Engine API.",
+    "  session: optional session ID and transaction ID to fill in when this environment has no API credentials.",
+    "engineApi: one entry per Engine API environment. All fields are required.",
+    "Add as many entries as you need. Each id must be unique within its list."
+  ],
+  "liveness": [
+    {
+      "id": "au-staging",
+      "name": "AU Staging",
+      "engineUrl": "wss://engine.au.staging.v3.liveness.idkit.io",
+      "api": {
+        "url": "https://api.au.staging.v3.liveness.idkit.io/v1",
+        "oauthUrl": "<oauth2 token URL, ending in /oauth2/token>",
+        "clientId": "<client id>",
+        "clientSecret": "<client secret>",
+        "engineApiName": "staging-au-v3"
+      }
+    },
+    {
+      "id": "us-staging",
+      "name": "US Staging",
+      "engineUrl": "wss://engine.us.staging.v3.liveness.idkit.io"
+    },
+    {
+      "id": "sg-prod",
+      "name": "SG Production",
+      "engineUrl": "wss://engine.sg.v3.liveness.idkit.io",
+      "session": { "sessionId": "<session id>", "txId": "<transaction id>" }
+    },
+    {
+      "id": "us-prod",
+      "name": "US Production",
+      "engineUrl": "wss://engine.us.v3.liveness.idkit.io"
+    }
+  ],
+  "engineApi": [
+    {
+      "id": "au-staging",
+      "name": "AU Staging",
+      "url": "https://api.au.staging.engine.idkit.co",
+      "clientId": "<client id>",
+      "clientSecret": "<client secret>"
+    },
+    {
+      "id": "au-dev",
+      "name": "AU Dev",
+      "url": "https://api.au.dev.engine.idkit.co",
+      "clientId": "<client id>",
+      "clientSecret": "<client secret>"
+    }
+  ]
+}

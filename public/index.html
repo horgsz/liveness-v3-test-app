@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Liveness V3 test app</title>
+    <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+    <!-- Setup -->
+    <main id="setup" class="page">
+        <h1>Liveness V3 test app</h1>
+        <p class="lead">Run a liveness check with your camera and see the result.</p>
+
+        <section id="problems" class="note" hidden>
+            <p><strong>Check environments.json</strong></p>
+            <ul></ul>
+        </section>
+
+        <form id="form" novalidate>
+            <div class="field">
+                <label for="env">Liveness environment</label>
+                <select id="env" name="env"></select>
+                <p class="hint" id="env-hint"></p>
+            </div>
+
+            <fieldset id="session-group">
+                <legend>Session</legend>
+                <label class="option">
+                    <input type="radio" name="session" value="new" />
+                    <span>Create a new session<small id="session-new-hint"></small></span>
+                </label>
+                <label class="option">
+                    <input type="radio" name="session" value="own" />
+                    <span>Use my own session ID<small>Paste an unused session ID and its transaction ID.</small></span>
+                </label>
+                <div id="own-session" class="indent">
+                    <div class="field">
+                        <label for="sid">Session ID</label>
+                        <input id="sid" class="mono" autocomplete="off" spellcheck="false" placeholder="e.g. 509cc15c-b969-472c-bbb1-bd1f19dc4b5e" />
+                    </div>
+                    <div class="field">
+                        <label for="tx">Transaction ID</label>
+                        <input id="tx" class="mono" autocomplete="off" spellcheck="false" placeholder="e.g. 0a5cdb53-c9ca-4f39-b8b0-e9d4414273fa" />
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Show the result from</legend>
+                <label class="option">
+                    <input type="radio" name="result" value="browser" />
+                    <span>Liveness SDK<small>Shows whether the face and smile steps passed in this browser.</small></span>
+                </label>
+                <label class="option">
+                    <input type="radio" name="result" value="engine-api" />
+                    <span>Engine API<small id="result-eapi-hint">Uploads the session to the Engine API and shows its overall result, which includes the device behaviour check.</small></span>
+                </label>
+
+                <div id="eapi-options" class="indent">
+                    <div class="field">
+                        <label for="eapi">Engine API environment</label>
+                        <select id="eapi" name="eapi"></select>
+                        <p class="hint" id="eapi-hint"></p>
+                    </div>
+                    <fieldset>
+                        <legend>When the device is flagged</legend>
+                        <p class="hint">Sets <code>ignore_device_behaviour</code> on the first result request. You can try the other values afterwards.</p>
+                        <label class="option">
+                            <input type="radio" name="flag" value="omit" />
+                            <span>Use the flag: leave the parameter out<small>Default. A flagged device gives High Risk.</small></span>
+                        </label>
+                        <label class="option">
+                            <input type="radio" name="flag" value="false" />
+                            <span>Use the flag: send <code>false</code><small>Same result as leaving it out.</small></span>
+                        </label>
+                        <label class="option">
+                            <input type="radio" name="flag" value="true" />
+                            <span>Ignore the flag: send <code>true</code><small>The result is based on the face check only.</small></span>
+                        </label>
+                    </fieldset>
+                </div>
+            </fieldset>
+
+            <details id="advanced">
+                <summary>Advanced</summary>
+
+                <fieldset>
+                    <legend>Device behaviour check</legend>
+                    <p class="hint">Runs before the camera opens and marks the device as passed or flagged.</p>
+                    <label class="option">
+                        <input type="radio" name="sdk" value="dbe" />
+                        <span>On<small>Standard SDK.</small></span>
+                    </label>
+                    <label class="option">
+                        <input type="radio" name="sdk" value="nodbe" />
+                        <span>Off<small>SDK build with the check removed.</small></span>
+                    </label>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Page security policy (CSP)</legend>
+                    <p class="hint">The device behaviour check uses WebAssembly. Use this to see how the SDK behaves under different policies.</p>
+                    <label class="option">
+                        <input type="radio" name="csp" value="wasm" />
+                        <span>Allow WebAssembly<small>Recommended. Sends <code>wasm-unsafe-eval</code>. The check should work.</small></span>
+                    </label>
+                    <label class="option">
+                        <input type="radio" name="csp" value="unsafe" />
+                        <span>Allow all eval<small>Sends <code>unsafe-eval</code>. The check should work.</small></span>
+                    </label>
+                    <label class="option">
+                        <input type="radio" name="csp" value="none" />
+                        <span>Block WebAssembly<small>The check should stop with a security policy error.</small></span>
+                    </label>
+                    <label class="option">
+                        <input type="radio" name="csp" value="off" />
+                        <span>No policy<small>Sends no Content-Security-Policy header.</small></span>
+                    </label>
+                </fieldset>
+            </details>
+
+            <button type="submit" id="start" class="primary">Start check</button>
+            <p class="error" id="form-error" role="alert" hidden></p>
+        </form>
+
+        <footer>
+            <p id="about"></p>
+            <p id="phone" hidden></p>
+        </footer>
+    </main>
+
+    <!-- Capture -->
+    <div id="capture" hidden>
+        <div class="video"><video id="videoInput" autoplay muted playsinline></video></div>
+        <div class="oval" id="oval"></div>
+        <div class="bar">
+            <div>
+                <p id="step-count"></p>
+                <p id="instruction" aria-live="assertive"></p>
+            </div>
+            <button type="button" id="cancel">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Result -->
+    <main id="result" class="page" hidden>
+        <h1 id="verdict"></h1>
+        <p id="verdict-text" class="lead"></p>
+
+        <section id="fix" hidden>
+            <h2>How to fix it</h2>
+            <ol></ol>
+            <details><summary>Technical detail</summary><pre></pre></details>
+        </section>
+
+        <section id="eapi-result" hidden>
+            <h2>Engine API</h2>
+            <dl>
+                <dt>Upload</dt><dd id="eapi-upload"></dd>
+                <dt>Device behaviour</dt><dd id="eapi-dbe">Waiting for upload</dd>
+            </dl>
+            <p class="hint">Each row is one <code>liveness_result</code> request, with the <code>ignore_device_behaviour</code> value shown.</p>
+            <table>
+                <thead><tr><th>Value sent</th><th>HTTP</th><th>Overall result</th></tr></thead>
+                <tbody id="eapi-rows"></tbody>
+            </table>
+            <div class="ask-again">
+                <p>Ask again with another value:</p>
+                <button type="button" data-ignore="omit">Left out</button>
+                <button type="button" data-ignore="false"><code>false</code></button>
+                <button type="button" data-ignore="true"><code>true</code></button>
+                <button type="button" data-ignore="yes" title="An invalid value. Expect HTTP 400."><code>yes</code> (invalid)</button>
+            </div>
+        </section>
+
+        <section>
+            <h2>Details</h2>
+            <dl id="details"></dl>
+            <p class="hint" id="authority-note" hidden>This is what the browser saw. Your backend should get the final result from the Liveness API.</p>
+        </section>
+
+        <div class="actions">
+            <button type="button" id="again" class="primary">Run another check</button>
+            <button type="button" id="change">Change settings</button>
+        </div>
+    </main>
+
+    <script src="lib/csp-logger.js"></script>
+    <script src="lib/timing-probe.js"></script>
+    <script src="lib/sdk-loader.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

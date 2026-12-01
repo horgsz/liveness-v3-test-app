@@ -1,0 +1,12 @@
+{
+  "name": "liveness-v3-test-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Run Liveness V3 Web SDK checks in a browser and see the result from the SDK or the Engine API.",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

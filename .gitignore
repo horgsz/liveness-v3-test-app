@@ -1,0 +1,11 @@
+# Credentials
+environments.json
+.env
+
+# Local data
+results/
+certs/
+archive/
+
+.DS_Store
+node_modules/

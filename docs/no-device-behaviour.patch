@@ -1,0 +1,41 @@
+diff --git a/src/client.ts b/src/client.ts
+index 4a82ee6..a32846c 100644
+--- a/src/client.ts
++++ b/src/client.ts
+@@ -1,5 +1,4 @@
+ import Main from "./main";
+-import DeviceBehaviourModule from "./deviceBehaviourModule";
+ import { Socket } from "socket.io-client";
+ 
+ /**
+@@ -113,23 +112,13 @@ class LivenessClient {
+         .then(async (ws: Socket) => {
+           this.socket = ws;
+ 
+-          // Run the client-side device-behaviour module before the liveness
+-          // flow touches the camera. A fallback timer makes sure liveness
+-          // proceeds even if the server never completes.
+-          const executor = new DeviceBehaviourModule(this.socket);
+-          const deviceBehaviourDone = Promise.race([
+-            executor.start(),
+-            new Promise<void>((r) => setTimeout(r, 45000)),
+-          ]);
+-
+-          deviceBehaviourDone.then(() => {
+-            this.main
+-              .createSession()
+-              .then((sessionId: string) => {
+-                resolve(sessionId);
+-              })
+-              .catch(reject);
+-          });
++          // Device-behaviour step removed: no dbx:ready, no module download, no device data sent.
++          this.main
++            .createSession()
++            .then((sessionId: string) => {
++              resolve(sessionId);
++            })
++            .catch(reject);
+ 
+           this.socket.on("detect", (results: string) => {
+             this.results = this.formatResults(results);
