@@ -56,14 +56,12 @@ function loadLivenessV3(list, problems) {
         // How the Engine API refers to this LV3 environment. Only used for Engine API results.
         const engineApiName = isSet(e.engineApiName) ? e.engineApiName.trim() : isSet(a.engineApiName) ? a.engineApiName.trim() : null;
 
-        const s = e.session || {};
         out.push({
             id: e.id.trim(),
             name: e.name.trim(),
             engineUrl: e.engineUrl.trim(),
             livenessApi,
             engineApiName,
-            session: isSet(s.sessionId) ? { sessionId: s.sessionId.trim(), txId: isSet(s.txId) ? s.txId.trim() : '' } : null,
         });
     });
     return out;
@@ -102,7 +100,6 @@ function publicConfig(lanUrls) {
             engineUrl: e.engineUrl,
             canCreateSessions: !!e.livenessApi,
             canUseEngineApi: !!(e.livenessApi && e.engineApiName),
-            savedSession: e.session,
         })),
         engineApi: c.engineApi.map((e) => ({ id: e.id, name: e.name, host: new URL(e.url).host })),
         problems: c.problems,

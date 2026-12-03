@@ -6,7 +6,6 @@
     "livenessV3 (required): your Liveness V3 (LV3) environments. Each needs id, name and engineUrl.",
     "  livenessApi (optional): LV3 API credentials, so the app can create a new session for each check. Without them, paste a session ID into the app.",
     "  engineApiName (optional): what the Engine API calls this LV3 environment. Only needed for Engine API results.",
-    "  session (optional): a session ID and transaction ID to fill in when there are no livenessApi credentials.",
     "",
     "engineApi (optional): your Engine API (EAPI) environments. Only needed to show results from the Engine API.",
     "  Leave the placeholders, delete the entries, or use an empty list [] if you don't have Engine API credentials.",
@@ -34,8 +33,7 @@
     {
       "id": "sg-prod",
       "name": "SG Production",
-      "engineUrl": "wss://engine.sg.v3.liveness.idkit.io",
-      "session": { "sessionId": "<LV3 session id>", "txId": "<LV3 transaction id>" }
+      "engineUrl": "wss://engine.sg.v3.liveness.idkit.io"
     },
     {
       "id": "us-prod",

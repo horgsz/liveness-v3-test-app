@@ -9,6 +9,9 @@ const STEPS = [
     { action: 'smile', name: 'smile', text: 'Smile', done: 'Smile found' },
 ];
 const STEP_TIMEOUT_MS = 8000;
+// The SDK's auth needs a tx_id, but the engine doesn't match it to the session, so pasted sessions all use this fixed one.
+// Sessions the app creates use the tx_id they were created with.
+const PASTED_SESSION_TX_ID = '0a5cdb53-c9ca-4f39-b8b0-e9d4414273fa';
 const PAUSE_BETWEEN_STEPS_MS = 3000;
 
 const CSP_LABELS = { wasm: 'Allow WebAssembly', unsafe: 'Allow all eval', none: 'Block WebAssembly', off: 'No policy' };
@@ -86,12 +89,6 @@ function setEnabled(name, value, enabled) {
     }
 }
 
-function fillOwnSession(env) {
-    const saved = env && env.savedSession;
-    $('#sid').value = saved ? saved.sessionId : '';
-    $('#tx').value = saved ? saved.txId : '';
-}
-
 function renderForm() {
     const env = envById($('#env').value);
     if (!env) return;
@@ -138,10 +135,10 @@ function setupForm() {
     setRadio('sdk', SDK_KEY);
     setRadio('csp', CSP_LABELS[params.get('csp')] ? params.get('csp') : 'wasm');
     $('#advanced').open = SDK_KEY !== 'dbe' || (params.get('csp') || 'wasm') !== 'wasm';
-    fillOwnSession(envById(envSelect.value));
 
+    // A session belongs to one environment, so clear a pasted one when the environment changes.
     envSelect.addEventListener('change', () => {
-        fillOwnSession(envById(envSelect.value));
+        $('#sid').value = '';
         renderForm();
     });
     $('#form').addEventListener('change', (e) => {
@@ -232,8 +229,8 @@ async function start() {
     const s = settings();
     const env = envById(s.env);
     $('#form-error').hidden = true;
-    if (s.session === 'own' && (!$('#sid').value.trim() || !$('#tx').value.trim())) {
-        $('#form-error').textContent = 'Enter a session ID and a transaction ID, or choose Create a new session.';
+    if (s.session === 'own' && !$('#sid').value.trim()) {
+        $('#form-error').textContent = 'Enter a session ID, or choose Create a new session.';
         $('#form-error').hidden = false;
         return;
     }
@@ -259,7 +256,7 @@ async function start() {
             setInstruction('Creating a session…');
             run.auth = await post('/api/session', { liveness_env: env.id });
         } else {
-            run.auth = { session_id: $('#sid').value.trim(), tx_id: $('#tx').value.trim() };
+            run.auth = { session_id: $('#sid').value.trim(), tx_id: PASTED_SESSION_TX_ID };
         }
     } catch (err) {
         logRun('error', 'Error', `create session: ${err.message}`);
@@ -299,7 +296,7 @@ async function start() {
             showResult({
                 state: 'fail',
                 title: auth ? 'The liveness engine rejected the session' : 'Couldn’t connect to the liveness engine',
-                text: auth ? 'The session ID or transaction ID was not accepted.' : message,
+                text: auth ? 'The session ID was not accepted.' : message,
                 fixes: auth
                     ? ['Use a session ID that hasn’t been used yet, or choose Create a new session.', 'Check that the session belongs to the environment you chose.']
                     : ['Check engineUrl for this environment in environments.json.', 'Check your network connection or VPN.'],
@@ -379,7 +376,8 @@ function renderDetails() {
     const dl = $('#details');
     dl.innerHTML = '';
     const rows = [['Liveness environment', run.env.name]];
-    if (run.auth) rows.push(['Session ID', run.auth.session_id, true], ['Transaction ID', run.auth.tx_id, true]);
+    if (run.auth) rows.push(['Session ID', run.auth.session_id, true]);
+    if (run.auth && run.s.session !== 'own') rows.push(['Transaction ID', run.auth.tx_id, true]);
     if (run.eapi) rows.push(['Engine API environment', (eapiById(run.s.eapi) || {}).name || run.s.eapi], ['Engine API session', run.eapi.eapi_session_id, true]);
     rows.push(
         ['Device behaviour check', SDK_KEY === 'nodbe' ? 'Off' : 'On'],

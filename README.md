@@ -61,7 +61,6 @@ Add as many entries as you need to either list.
 | `engineUrl` | Yes | The `wss://` LV3 engine the SDK connects to. |
 | `livenessApi.url`, `livenessApi.oauthUrl`, `livenessApi.clientId`, `livenessApi.clientSecret` | No | LV3 API credentials. With these, the app creates a new session for every check. Without them, you paste a session ID into the app. You can use `livenessApi.apiKey` (base64 of `clientId:clientSecret`) instead of the client ID and secret. |
 | `engineApiName` | Only for Engine API results | What the Engine API calls this LV3 environment, for example `staging-au-v3`. It's sent as the `api` field of `upload_liveness`, together with the `livenessApi` credentials, so the Engine API can fetch the LV3 video. |
-| `session.sessionId`, `session.txId` | No | An LV3 session to fill in when the environment has no `livenessApi` credentials. |
 
 ### `engineApi`: Engine API environments (optional)
 
