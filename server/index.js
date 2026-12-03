@@ -1,5 +1,6 @@
 // Liveness V3 test app server.
-//   npm start            http://localhost:8080 and https://<lan-ip>:8443 (for phones)
+//   npm start            http://localhost:8080, this computer only
+//   npm run host         also https://<lan-ip>:8443, so phones and other devices on the network can open it
 //   PORT=9000 npm start  change the HTTP port (HTTPS uses PORT + 363 unless HTTPS_PORT is set)
 // Serves public/ only. The page's Content-Security-Policy header is chosen by ?csp= so the SDK can be tested under each policy.
 const http = require('http');
@@ -16,6 +17,7 @@ const PUBLIC = path.join(ROOT, 'public');
 const CERT_DIR = path.join(ROOT, 'certs');
 const PORT = Number(process.env.PORT || 8080);
 const HTTPS_PORT = Number(process.env.HTTPS_PORT || PORT + 363);
+const HOST_MODE = process.argv.includes('--host');
 
 // Everything except script-src stays permissive so eval/WebAssembly handling is the only variable.
 const BASE = [
@@ -96,19 +98,32 @@ function loadCert() {
 }
 
 if (config.ensureConfigFile()) console.log('Created environments.json from environments.example.json. Add your credentials to it.');
-const { liveness, engineApi, problems } = config.load();
-console.log(`Environments: ${liveness.length} liveness, ${engineApi.length} Engine API.`);
+const { livenessV3, engineApi, problems } = config.load();
+console.log(`Liveness V3 environments: ${livenessV3.length}`);
+console.log(`Engine API environments: ${engineApi.length}${engineApi.length ? '' : ' (optional, only needed for Engine API results)'}`);
 for (const p of problems) console.log(`  ! ${p}`);
 
 let httpsReady = false;
-http.createServer(handler).listen(PORT, () => console.log(`\nOpen http://localhost:${PORT}`));
+http.createServer(handler).listen(PORT, HOST_MODE ? undefined : '127.0.0.1', () => {
+    console.log(`\nOn this computer: http://localhost:${PORT}`);
+    if (!HOST_MODE) console.log('To open the app on another device on your network, stop this and run npm run host.');
+});
 
-const tls = loadCert();
-if (tls) {
-    https.createServer(tls, handler).listen(HTTPS_PORT, '0.0.0.0', () => {
-        httpsReady = true;
-        for (const a of lanAddresses()) console.log(`On a phone (same network): https://${a}:${HTTPS_PORT}`);
-    });
-} else {
-    console.log('HTTPS is off: openssl was not found to create a certificate. Phone testing needs HTTPS.');
+if (HOST_MODE) {
+    const tls = loadCert();
+    if (!tls) {
+        console.log('Other devices need HTTPS for the camera, but openssl was not found to create a certificate.');
+    } else {
+        https.createServer(tls, handler).listen(HTTPS_PORT, '0.0.0.0', () => {
+            httpsReady = true;
+            const urls = lanAddresses().map((a) => `https://${a}:${HTTPS_PORT}`);
+            if (!urls.length) return console.log('\nNo network connection found. Connect this computer to Wi-Fi, then run npm run host again.');
+            console.log(`On another device: ${urls[0]}`);
+            for (const u of urls.slice(1)) console.log(`                   ${u} (if the first doesn't load)`);
+            console.log('\n  1. Connect the device to the same Wi-Fi as this computer.');
+            console.log('  2. Open the address above.');
+            console.log('  3. Accept the certificate warning, then allow the camera.');
+            console.log('\nAnyone on this network can open the app while it runs. Press Ctrl+C to stop.');
+        });
+    }
 }

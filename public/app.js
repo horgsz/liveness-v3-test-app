@@ -14,7 +14,7 @@ const PAUSE_BETWEEN_STEPS_MS = 3000;
 const CSP_LABELS = { wasm: 'Allow WebAssembly', unsafe: 'Allow all eval', none: 'Block WebAssembly', off: 'No policy' };
 const FLAG_LABELS = { omit: 'Left out', false: 'false', true: 'true' };
 
-let CONFIG = { liveness: [], engineApi: [], problems: [], lanUrls: [] };
+let CONFIG = { livenessV3: [], engineApi: [], problems: [], lanUrls: [] };
 let run = null;
 
 /* ---------- device ---------- */
@@ -47,7 +47,7 @@ const DEVICE = detectDevice();
 
 /* ---------- settings ---------- */
 const radio = (name) => document.querySelector(`input[name="${name}"]:checked`);
-const envById = (id) => CONFIG.liveness.find((e) => e.id === id);
+const envById = (id) => CONFIG.livenessV3.find((e) => e.id === id);
 const eapiById = (id) => CONFIG.engineApi.find((e) => e.id === id);
 
 function settings() {
@@ -104,15 +104,15 @@ function renderForm() {
     $('#result-eapi-hint').textContent = eapiPossible
         ? 'Uploads the session to the Engine API and shows its overall result, which includes the device behaviour check.'
         : !CONFIG.engineApi.length
-            ? 'To use this, add an Engine API environment to environments.json.'
-            : `To use this, add API credentials and engineApiName for ${env.name} to environments.json.`;
+            ? 'Optional. To use this, add an Engine API environment to environments.json.'
+            : `Optional. To use this, add livenessApi credentials and engineApiName for ${env.name} to environments.json.`;
     const useEapi = radio('result').value === 'engine-api';
 
     setEnabled('session', 'new', env.canCreateSessions);
     setEnabled('session', 'own', !useEapi);
     if (useEapi) setRadio('session', 'new');
     $('#session-new-hint').textContent = !env.canCreateSessions
-        ? `To use this, add API credentials for ${env.name} to environments.json.`
+        ? `To use this, add livenessApi credentials for ${env.name} to environments.json.`
         : useEapi
             ? 'The Engine API needs a new session for every check.'
             : 'The app creates a fresh session for every check.';
@@ -125,7 +125,7 @@ function renderForm() {
 function setupForm() {
     const envSelect = $('#env');
     envSelect.innerHTML = '';
-    for (const e of CONFIG.liveness) envSelect.add(new Option(e.name, e.id));
+    for (const e of CONFIG.livenessV3) envSelect.add(new Option(e.name, e.id));
     const eapiSelect = $('#eapi');
     eapiSelect.innerHTML = '';
     for (const e of CONFIG.engineApi) eapiSelect.add(new Option(e.name, e.id));
@@ -164,11 +164,11 @@ function setupForm() {
 
 function renderProblems() {
     const box = $('#problems');
-    if (!CONFIG.liveness.length) CONFIG.problems.unshift('There are no liveness environments. Add one to environments.json, then reload this page.');
+    if (!CONFIG.livenessV3.length) CONFIG.problems.unshift('There are no Liveness V3 environments. Add one to the livenessV3 list in environments.json, then reload this page.');
     box.hidden = !CONFIG.problems.length;
     box.querySelector('ul').innerHTML = '';
     for (const p of CONFIG.problems) box.querySelector('ul').appendChild(Object.assign(document.createElement('li'), { textContent: p }));
-    $('#start').disabled = !CONFIG.liveness.length;
+    $('#start').disabled = !CONFIG.livenessV3.length;
 }
 
 function renderFooter() {
@@ -176,7 +176,7 @@ function renderFooter() {
     const phone = CONFIG.lanUrls && CONFIG.lanUrls[0];
     if (phone && location.hostname === 'localhost') {
         $('#phone').hidden = false;
-        $('#phone').textContent = `To test on a phone on the same network, open ${phone} and accept the certificate warning.`;
+        $('#phone').textContent = `To test on a phone or another device on the same network, open ${phone} and accept the certificate warning.`;
     }
 }
 
@@ -267,7 +267,7 @@ async function start() {
             state: 'fail',
             title: 'Couldn’t create a session',
             text: err.message,
-            fixes: [`Check the credentials for this environment in environments.json.`, 'Reload this page after editing environments.json.'],
+            fixes: ['Check livenessApi for this environment, and the engineApi entry if you chose Engine API, in environments.json.', 'Reload this page after editing environments.json.'],
         });
     }
 
@@ -519,7 +519,7 @@ $('#cancel').addEventListener('click', () => {
 
 /* ---------- preview (design checks without a camera): ?preview=capture|pass|fail|camera|csp|engine-api ---------- */
 function runPreview() {
-    const env = CONFIG.liveness[0] || { id: 'demo', name: 'AU Staging', engineUrl: '' };
+    const env = CONFIG.livenessV3[0] || { id: 'demo', name: 'AU Staging', engineUrl: '' };
     run = {
         s: { ...settings(), result: PREVIEW === 'engine-api' ? 'engine-api' : 'browser' },
         env,
@@ -561,11 +561,11 @@ if (!window.REDIRECTING) {
             CONFIG = c;
             renderProblems();
             renderFooter();
-            if (CONFIG.liveness.length) setupForm();
+            if (CONFIG.livenessV3.length) setupForm();
             if (PREVIEW) return runPreview();
             if (sessionStorage.getItem('autostart')) {
                 sessionStorage.removeItem('autostart');
-                if (CONFIG.liveness.length) start();
+                if (CONFIG.livenessV3.length) start();
             }
         })
         .catch(() => {
