@@ -94,7 +94,7 @@ Each run adds a row to `results/test-results.csv`: the time, device, browser, en
 
 ## Update the Web SDK
 
-The app uses the browser build of [`idvhq/liveness-v3-web-sdk`](https://github.com/idvhq/liveness-v3-web-sdk). It's on version 3.3.1, built from `main` at `e10c182`.
+The app uses the browser build of [`idvhq/liveness-v3-web-sdk`](https://github.com/idvhq/liveness-v3-web-sdk). It's on version 5.1.0, the same code as the latest [`liveness-js-webrtc`](https://www.npmjs.com/package/liveness-js-webrtc) on npm, built from `main` at `e10c182`. (The SDK repo's own `package.json` still says 3.3.1.)
 
 From a checkout of the SDK repo:
 

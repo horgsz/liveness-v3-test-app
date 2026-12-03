@@ -12,7 +12,16 @@ const crypto = require('crypto');
 const config = require('./config');
 
 const RESULTS_FILE = path.join(__dirname, '..', 'results', 'test-results.csv');
-const RESULT_COLUMNS = ['time', 'client_ip', 'protocol', 'event', 'result', 'ms', 'env', 'csp', 'device_behaviour', 'device', 'os', 'browser', 'engine', 'session_id', 'detail', 'ua'];
+const RESULT_COLUMNS = ['time', 'client_ip', 'protocol', 'event', 'result', 'ms', 'env', 'csp', 'device_behaviour', 'device', 'os', 'browser', 'engine', 'session_id', 'detail', 'ua', 'sdk_version'];
+
+// Columns are only ever added at the end, so older rows stay aligned; this brings an older file's header up to date.
+function ensureResultsHeader() {
+    const header = RESULT_COLUMNS.join(',');
+    if (!fs.existsSync(RESULTS_FILE)) return fs.writeFileSync(RESULTS_FILE, header + '\n');
+    const text = fs.readFileSync(RESULTS_FILE, 'utf8');
+    const firstLine = text.slice(0, text.indexOf('\n'));
+    if (firstLine !== header && header.startsWith(firstLine)) fs.writeFileSync(RESULTS_FILE, header + text.slice(firstLine.length));
+}
 const LIVENESS_ID = '1';
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -152,7 +161,7 @@ const ROUTES = {
         };
         const row = { ...b, time: new Date().toISOString(), client_ip: ctx.ip, protocol: ctx.protocol };
         fs.mkdirSync(path.dirname(RESULTS_FILE), { recursive: true });
-        if (!fs.existsSync(RESULTS_FILE)) fs.writeFileSync(RESULTS_FILE, RESULT_COLUMNS.join(',') + '\n');
+        ensureResultsHeader();
         fs.appendFileSync(RESULTS_FILE, RESULT_COLUMNS.map((c) => csvCell(row[c])).join(',') + '\n');
         console.log(`RUN  ${row.device}/${row.browser}  env=${row.env}  ${row.event}: ${row.result}  ${row.ms}ms  ${row.detail || ''}`);
         return { ok: true };

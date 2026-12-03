@@ -208,6 +208,7 @@ function logRun(event, result, detail = '') {
         session_id: run.auth ? run.auth.session_id : '',
         detail,
         ua: navigator.userAgent,
+        sdk_version: SDK_BUILDS[SDK_KEY].version,
     };
     console.info('[test-log]', record);
     fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record), keepalive: true }).catch(() => {});
